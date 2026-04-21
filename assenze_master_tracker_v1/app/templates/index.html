@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Master – Assenze Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Master</h1>
+    <a href="{{ url_for('master.nuovo') }}" class="btn btn-primary">
+        + Nuovo master
+    </a>
+</div>
+
+{% if masters %}
+    <div class="row g-3">
+        {% for m in masters %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-master h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ m.nome }}</h5>
+                        {% if m.descrizione %}
+                            <p class="card-text text-muted small">{{ m.descrizione }}</p>
+                        {% endif %}
+                        <p class="mb-1"><small class="text-muted">Monte ore</small><br>
+                            <strong>{{ m.monte_ore|ore_hhmm }}</strong> ({{ m.monte_ore }} h)</p>
+                        <p class="mb-3"><small class="text-muted">Alunni / Lezioni</small><br>
+                            {{ m.alunni|length }} alunni · {{ m.lezioni|length }} lezioni</p>
+                        <a href="{{ url_for('master.dettaglio', master_id=m.id) }}"
+                           class="btn btn-outline-primary btn-sm">Apri</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        Non hai ancora creato nessun master.
+        <a href="{{ url_for('master.nuovo') }}" class="alert-link">Creane uno</a> per iniziare.
+    </div>
+{% endif %}
+{% endblock %}

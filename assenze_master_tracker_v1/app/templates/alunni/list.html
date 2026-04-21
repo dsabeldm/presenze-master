@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Alunni – {{ master.nome }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Master</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('master.dettaglio', master_id=master.id) }}">{{ master.nome }}</a></li>
+        <li class="breadcrumb-item active">Alunni</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Alunni – {{ master.nome }}</h1>
+    <a href="{{ url_for('alunni.nuovo', master_id=master.id) }}" class="btn btn-primary btn-sm">+ Nuovo alunno</a>
+</div>
+
+{% if master.alunni %}
+<div class="card">
+<div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Cognome</th>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>Matricola</th>
+                <th class="text-end">Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in master.alunni %}
+                <tr>
+                    <td>{{ a.cognome }}</td>
+                    <td>{{ a.nome }}</td>
+                    <td class="text-muted">{{ a.email or '' }}</td>
+                    <td><code>{{ a.matricola or '' }}</code></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('report.alunno_detail', master_id=master.id, alunno_id=a.id) }}"
+                           class="btn btn-outline-primary btn-sm">Report</a>
+                        <a href="{{ url_for('alunni.modifica', master_id=master.id, alunno_id=a.id) }}"
+                           class="btn btn-outline-secondary btn-sm">Modifica</a>
+                        <form method="post" class="d-inline"
+                              action="{{ url_for('alunni.elimina', master_id=master.id, alunno_id=a.id) }}"
+                              onsubmit="return confirm('Eliminare {{ a.nome_completo }}? Saranno cancellate anche le sue presenze.');">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Elimina</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</div>
+{% else %}
+    <div class="alert alert-info">Nessun alunno in questo master. Aggiungine uno.</div>
+{% endif %}
+{% endblock %}

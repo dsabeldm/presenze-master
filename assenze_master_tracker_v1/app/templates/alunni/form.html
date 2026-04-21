@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifica' if alunno else 'Nuovo' }} alunno – {{ master.nome }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Master</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('master.dettaglio', master_id=master.id) }}">{{ master.nome }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('alunni.lista', master_id=master.id) }}">Alunni</a></li>
+        <li class="breadcrumb-item active">{{ 'Modifica' if alunno else 'Nuovo' }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="card"><div class="card-body">
+            <h2 class="h5 mb-3">{{ 'Modifica alunno' if alunno else 'Nuovo alunno' }}</h2>
+            <form method="post">
+                <div class="row">
+                    <div class="col mb-3">
+                        <label class="form-label">Cognome *</label>
+                        <input type="text" class="form-control" name="cognome"
+                               value="{{ form_data.get('cognome', '') }}" required autofocus>
+                    </div>
+                    <div class="col mb-3">
+                        <label class="form-label">Nome *</label>
+                        <input type="text" class="form-control" name="nome"
+                               value="{{ form_data.get('nome', '') }}" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" name="email"
+                           value="{{ form_data.get('email', '') }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Matricola</label>
+                    <input type="text" class="form-control" name="matricola"
+                           value="{{ form_data.get('matricola', '') }}">
+                </div>
+                <button type="submit" class="btn btn-primary">Salva</button>
+                <a href="{{ url_for('alunni.lista', master_id=master.id) }}" class="btn btn-outline-secondary">Annulla</a>
+            </form>
+        </div></div>
+    </div>
+</div>
+{% endblock %}

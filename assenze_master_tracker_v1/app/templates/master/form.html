@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifica' if master else 'Nuovo' }} master{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Master</a></li>
+        {% if master %}
+            <li class="breadcrumb-item"><a href="{{ url_for('master.dettaglio', master_id=master.id) }}">{{ master.nome }}</a></li>
+            <li class="breadcrumb-item active">Modifica</li>
+        {% else %}
+            <li class="breadcrumb-item active">Nuovo</li>
+        {% endif %}
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5 mb-3">{{ 'Modifica master' if master else 'Nuovo master' }}</h2>
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Nome *</label>
+                        <input type="text" class="form-control" name="nome"
+                               value="{{ form_data.get('nome', '') }}" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descrizione</label>
+                        <textarea class="form-control" name="descrizione" rows="3">{{ form_data.get('descrizione', '') }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Monte ore totale</label>
+                        <input type="number" class="form-control" name="monte_ore"
+                               min="0" step="0.5"
+                               value="{{ form_data.get('monte_ore', '') }}">
+                        <div class="form-text">Ore totali del corso (es. 400)</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Salva</button>
+                    <a href="{{ url_for('master.dettaglio', master_id=master.id) if master else url_for('main.index') }}"
+                       class="btn btn-outline-secondary">Annulla</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

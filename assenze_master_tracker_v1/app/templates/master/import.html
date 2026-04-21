@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Importa – {{ master.nome }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Master</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('master.dettaglio', master_id=master.id) }}">{{ master.nome }}</a></li>
+        <li class="breadcrumb-item active">Importa</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="card"><div class="card-body">
+            <h2 class="h5 mb-3">Importa da Excel</h2>
+            <div class="alert alert-warning small">
+                <strong>Attenzione:</strong> l'import sovrascrive completamente i dati del master
+                <strong>{{ master.nome }}</strong> (alunni, lezioni e presenze).
+                Esporta prima un backup se necessario.
+            </div>
+            <form method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label">File .xlsx</label>
+                    <input type="file" class="form-control" name="file" accept=".xlsx" required>
+                    <div class="form-text">Il file deve essere stato esportato da questa applicazione.</div>
+                </div>
+                <button type="submit" class="btn btn-primary"
+                        onclick="return confirm('Sovrascrivere i dati del master {{ master.nome }}?');">
+                    Importa
+                </button>
+                <a href="{{ url_for('master.dettaglio', master_id=master.id) }}" class="btn btn-outline-secondary">Annulla</a>
+            </form>
+        </div></div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Presenze {{ lezione.data|data_it }} – {{ master.nome }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Master</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('master.dettaglio', master_id=master.id) }}">{{ master.nome }}</a></li>
+        <li class="breadcrumb-item active">Presenze</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h4 mb-0">Presenze – {{ master.nome }}</h1>
+        <div class="text-muted small">
+            Lezione del <strong>{{ lezione.data|data_it }}</strong>
+            {% if lezione.ora_inizio or lezione.ora_fine %}
+                ({{ lezione.ora_inizio|ora_str }} – {{ lezione.ora_fine|ora_str }})
+            {% endif %}
+        </div>
+    </div>
+    <div>
+        <form method="get" action="{{ url_for('presenze.griglia', master_id=master.id, lezione_id=0) }}"
+              id="lez-nav" class="d-flex align-items-center gap-2">
+            <label class="form-label mb-0 small">Vai alla lezione:</label>
+            <select class="form-select form-select-sm" onchange="window.location.href=this.value">
+                {% for l in lezioni %}
+                    <option value="{{ url_for('presenze.griglia', master_id=master.id, lezione_id=l.id) }}"
+                            {% if l.id == lezione.id %}selected{% endif %}>
+                        {{ l.data|data_it }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
+
+{% if not master.alunni %}
+    <div class="alert alert-warning">
+        Nessun alunno in questo master. <a href="{{ url_for('alunni.nuovo', master_id=master.id) }}" class="alert-link">Aggiungine uno</a>.
+    </div>
+{% else %}
+<form method="post">
+<div class="card grid-presenze">
+<div class="table-responsive">
+<table class="table table-bordered mb-0 align-middle">
+    <thead>
+        <tr>
+            <th rowspan="2">Alunno</th>
+            <th colspan="2">Mattina</th>
+            <th colspan="2">Pomeriggio</th>
+            <th rowspan="2">Note</th>
+        </tr>
+        <tr>
+            <th>Ingresso</th>
+            <th>Uscita</th>
+            <th>Ingresso</th>
+            <th>Uscita</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        {% set a = r.alunno %}
+        {% set p = r.presenza %}
+        <tr>
+            <td><strong>{{ a.cognome }} {{ a.nome }}</strong>
+                {% if a.matricola %}<br><small class="text-muted">{{ a.matricola }}</small>{% endif %}</td>
+            <td><input type="time" class="form-control form-control-sm"
+                       name="alunno_{{ a.id }}_ingresso_am"
+                       value="{{ p.ingresso_am.strftime('%H:%M') if p and p.ingresso_am else '' }}"></td>
+            <td><input type="time" class="form-control form-control-sm"
+                       name="alunno_{{ a.id }}_uscita_am"
+                       value="{{ p.uscita_am.strftime('%H:%M') if p and p.uscita_am else '' }}"></td>
+            <td><input type="time" class="form-control form-control-sm"
+                       name="alunno_{{ a.id }}_ingresso_pm"
+                       value="{{ p.ingresso_pm.strftime('%H:%M') if p and p.ingresso_pm else '' }}"></td>
+            <td><input type="time" class="form-control form-control-sm"
+                       name="alunno_{{ a.id }}_uscita_pm"
+                       value="{{ p.uscita_pm.strftime('%H:%M') if p and p.uscita_pm else '' }}"></td>
+            <td class="cell-note"><input type="text" class="form-control form-control-sm"
+                       name="alunno_{{ a.id }}_note"
+                       value="{{ p.note if p and p.note else '' }}" placeholder="(facoltativo)"></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+</div>
+
+<div class="mt-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Salva presenze</button>
+    <button type="button" class="btn btn-outline-secondary" onclick="riempiStandard()">Compila standard (08:30–13:00 / 14:00–17:30)</button>
+    <button type="button" class="btn btn-outline-danger" onclick="svuotaTutto()">Svuota tutti i campi</button>
+</div>
+<p class="text-muted small mt-2 mb-0">Se lasci tutti i campi vuoti per un alunno, quel giorno verrà conteggiato come assenza.</p>
+</form>
+
+<script>
+function riempiStandard() {
+    document.querySelectorAll('input[name$="_ingresso_am"]').forEach(el => { if (!el.value) el.value = "08:30"; });
+    document.querySelectorAll('input[name$="_uscita_am"]').forEach(el => { if (!el.value) el.value = "13:00"; });
+    document.querySelectorAll('input[name$="_ingresso_pm"]').forEach(el => { if (!el.value) el.value = "14:00"; });
+    document.querySelectorAll('input[name$="_uscita_pm"]').forEach(el => { if (!el.value) el.value = "17:30"; });
+}
+function svuotaTutto() {
+    if (!confirm('Svuotare tutti i timestamp e le note? Le modifiche avranno effetto solo dopo il salvataggio.')) return;
+    document.querySelectorAll('.grid-presenze input').forEach(el => el.value = "");
+}
+</script>
+{% endif %}
+{% endblock %}

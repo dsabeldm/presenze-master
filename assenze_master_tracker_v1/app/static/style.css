@@ -1,0 +1,52 @@
+/* Stili ad hoc per Assenze Master Tracker */
+
+body {
+    background-color: #f6f8fa;
+}
+
+.card-master {
+    transition: transform 0.1s ease-in-out;
+}
+.card-master:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+}
+
+/* Griglia presenze */
+.grid-presenze {
+    font-size: 0.88rem;
+}
+.grid-presenze input[type="time"] {
+    min-width: 110px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.85rem;
+}
+.grid-presenze th {
+    background-color: #1f4e78;
+    color: #fff;
+    text-align: center;
+    vertical-align: middle;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+.grid-presenze tr:nth-child(even) {
+    background-color: #fafbfc;
+}
+.grid-presenze td.cell-note {
+    min-width: 180px;
+}
+
+/* Barra progresso report */
+.progress-thick {
+    height: 14px;
+}
+
+.lezione-pill {
+    font-family: monospace;
+}
+
+/* Tabelle report strette */
+.table-sm td, .table-sm th {
+    padding: 0.35rem 0.5rem;
+}
