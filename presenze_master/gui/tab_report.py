@@ -35,39 +35,43 @@ class TabReport(ctk.CTkFrame):
         for w in self.scroll.winfo_children():
             w.destroy()
 
-        students = get_students(self.conn, self.cls["id"])
-        sessions = get_sessions(self.conn, self.cls["id"])
+        try:
+            students = get_students(self.conn, self.cls["id"])
+            sessions = get_sessions(self.conn, self.cls["id"])
 
-        for st in students:
-            presenze = []
-            for se in sessions:
-                att_list = [a for a in get_attendance(self.conn, se["id"])
-                            if a["student_id"] == st["id"]]
-                if att_list:
-                    presenze.append(att_list[0])
-                else:
-                    presenze.append({"assente": 1, "ora_ingresso": None,
-                                     "ora_uscita_pranzo": None, "ora_rientro_pranzo": None,
-                                     "ora_uscita": None})
+            for st in students:
+                presenze = []
+                for se in sessions:
+                    att_list = [a for a in get_attendance(self.conn, se["id"])
+                                if a["student_id"] == st["id"]]
+                    if att_list:
+                        presenze.append(att_list[0])
+                    else:
+                        presenze.append({"assente": 1, "ora_ingresso": None,
+                                         "ora_uscita_pranzo": None, "ora_rientro_pranzo": None,
+                                         "ora_uscita": None})
 
-            rep = calcola_report_studente(sessions, presenze,
-                                          self.cls["monte_ore"],
-                                          self.cls["soglia_percentuale"])
+                rep = calcola_report_studente(sessions, presenze,
+                                              self.cls["monte_ore"],
+                                              self.cls["soglia_percentuale"])
 
-            row = ctk.CTkFrame(self.scroll)
-            row.pack(fill="x", pady=1)
+                row = ctk.CTkFrame(self.scroll)
+                row.pack(fill="x", pady=1)
 
-            esito_color = "#27ae60" if rep["promosso"] else "#c0392b"
-            esito_text = "✓ Promosso" if rep["promosso"] else "✗ Non promosso"
+                esito_color = "#27ae60" if rep["promosso"] else "#c0392b"
+                esito_text = "✓ Promosso" if rep["promosso"] else "✗ Non promosso"
 
-            for val, w in [(st["cognome"], 160), (st["nome"], 140),
-                           (f"{rep['ore_fatte']:.1f}", 90),
-                           (f"{rep['monte_ore']:.0f}", 90),
-                           (f"{rep['percentuale']:.1f}%", 90)]:
-                ctk.CTkLabel(row, text=val, width=w, anchor="w").pack(side="left", padx=4)
+                for val, w in [(st["cognome"], 160), (st["nome"], 140),
+                               (f"{rep['ore_fatte']:.1f}", 90),
+                               (f"{rep['monte_ore']:.0f}", 90),
+                               (f"{rep['percentuale']:.1f}%", 90)]:
+                    ctk.CTkLabel(row, text=val, width=w, anchor="w").pack(side="left", padx=4)
 
-            ctk.CTkLabel(row, text=esito_text, width=120, anchor="w",
-                         text_color=esito_color).pack(side="left", padx=4)
+                ctk.CTkLabel(row, text=esito_text, width=120, anchor="w",
+                             text_color=esito_color).pack(side="left", padx=4)
+        except Exception as e:
+            from tkinter import messagebox
+            messagebox.showerror("Errore Report", f"Calcolo fallito:\n{e}")
 
     def _export(self):
         path = filedialog.asksaveasfilename(

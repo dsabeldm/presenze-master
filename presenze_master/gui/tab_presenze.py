@@ -107,26 +107,45 @@ class TabPresenze(ctk.CTkFrame):
         # (CustomTkinter non ha stato disabled su Entry via variabile, usiamo state)
         pass  # Lo stato visivo è gestito dall'utente; il salvataggio usa il flag
 
+    @staticmethod
+    def _parse_time(s):
+        """Ritorna stringa HH:MM se valida, None se vuota, alza ValueError se formato errato."""
+        import re
+        s = s.strip()
+        if not s:
+            return None
+        if not re.match(r"^\d{2}:\d{2}$", s):
+            raise ValueError(f"Formato ora non valido: '{s}' (usa HH:MM, es. 09:00)")
+        return s
+
     def _save(self):
         if not self._session_id:
             messagebox.showwarning("Attenzione", "Nessuna sessione selezionata.")
             return
         try:
-            def _v(var):
-                s = var.get().strip()
-                return s if s else None
-
+            rows_data = []
             for student_id, vars_ in self._rows.items():
+                rows_data.append((student_id, {
+                    "ora_ingresso":       self._parse_time(vars_["ora_ingresso"].get()),
+                    "ora_uscita_pranzo":  self._parse_time(vars_["ora_uscita_pranzo"].get()),
+                    "ora_rientro_pranzo": self._parse_time(vars_["ora_rientro_pranzo"].get()),
+                    "ora_uscita":         self._parse_time(vars_["ora_uscita"].get()),
+                    "assente":            bool(vars_["assente"].get()),
+                }))
+
+            for student_id, vals in rows_data:
                 upsert_attendance(
                     self.conn,
                     session_id=self._session_id,
                     student_id=student_id,
-                    ora_ingresso=_v(vars_["ora_ingresso"]),
-                    ora_uscita_pranzo=_v(vars_["ora_uscita_pranzo"]),
-                    ora_rientro_pranzo=_v(vars_["ora_rientro_pranzo"]),
-                    ora_uscita=_v(vars_["ora_uscita"]),
-                    assente=bool(vars_["assente"].get())
+                    ora_ingresso=vals["ora_ingresso"],
+                    ora_uscita_pranzo=vals["ora_uscita_pranzo"],
+                    ora_rientro_pranzo=vals["ora_rientro_pranzo"],
+                    ora_uscita=vals["ora_uscita"],
+                    assente=vals["assente"],
                 )
             messagebox.showinfo("OK", "Presenze salvate.")
+        except ValueError as e:
+            messagebox.showerror("Formato non valido", str(e))
         except Exception as e:
             messagebox.showerror("Errore", f"Salvataggio fallito:\n{e}")
