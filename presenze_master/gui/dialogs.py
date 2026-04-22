@@ -134,10 +134,27 @@ class SessionDialog(ctk.CTkToplevel):
 
     def _save(self):
         import re
+        from datetime import datetime
+        from tkinter import messagebox
         data = self._vars["data"].get().strip()
-        if not re.match(r"\d{4}-\d{2}-\d{2}", data):
-            from tkinter import messagebox
-            messagebox.showerror("Errore", "Data non valida (usa AAAA-MM-GG).", parent=self)
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", data):
+            messagebox.showerror("Errore", "Formato data non valido (usa AAAA-MM-GG).", parent=self)
             return
+        try:
+            datetime.strptime(data, "%Y-%m-%d")
+        except ValueError:
+            messagebox.showerror("Errore", f"Data non esistente: {data}", parent=self)
+            return
+        # Valida orari HH:MM
+        for key in ["ora_inizio", "ora_uscita_pranzo", "ora_rientro_pranzo", "ora_fine"]:
+            v = self._vars[key].get().strip()
+            if not re.fullmatch(r"\d{2}:\d{2}", v):
+                messagebox.showerror("Errore", f"Orario '{v}' non valido (usa HH:MM).", parent=self)
+                return
+            try:
+                datetime.strptime(v, "%H:%M")
+            except ValueError:
+                messagebox.showerror("Errore", f"Orario '{v}' non esistente.", parent=self)
+                return
         self.result = {k: v.get().strip() for k, v in self._vars.items()}
         self.destroy()

@@ -1,7 +1,9 @@
 import customtkinter as ctk
 from tkinter import filedialog, messagebox
 from pathlib import Path
-from presenze_master.models import get_students, get_sessions, get_attendance
+from presenze_master.models import (
+    get_students, get_sessions, get_all_attendance_for_class
+)
 from presenze_master.logic import calcola_report_studente
 from presenze_master.excel import export_all
 
@@ -21,6 +23,10 @@ class TabReport(ctk.CTkFrame):
         ctk.CTkButton(btn_row, text="Esporta Report Excel",
                       command=self._export).pack(side="left", padx=8)
 
+        self.summary_label = ctk.CTkLabel(btn_row, text="",
+                                          font=ctk.CTkFont(weight="bold"))
+        self.summary_label.pack(side="right", padx=8)
+
         header = ctk.CTkFrame(self)
         header.pack(fill="x", padx=8)
         for text, w in [("Cognome", 160), ("Nome", 140), ("Ore fatte", 90),
@@ -39,13 +45,19 @@ class TabReport(ctk.CTkFrame):
             students = get_students(self.conn, self.cls["id"])
             sessions = get_sessions(self.conn, self.cls["id"])
 
+            # 1 sola query per tutte le attendance → O(N) invece di O(N×M)
+            all_att = get_all_attendance_for_class(self.conn, self.cls["id"])
+            att_by_student_session = {}
+            for a in all_att:
+                att_by_student_session[(a["student_id"], a["session_id"])] = a
+
+            promossi = 0
             for st in students:
                 presenze = []
                 for se in sessions:
-                    att_list = [a for a in get_attendance(self.conn, se["id"])
-                                if a["student_id"] == st["id"]]
-                    if att_list:
-                        presenze.append(att_list[0])
+                    att = att_by_student_session.get((st["id"], se["id"]))
+                    if att:
+                        presenze.append(att)
                     else:
                         presenze.append({"assente": 1, "ora_ingresso": None,
                                          "ora_uscita_pranzo": None, "ora_rientro_pranzo": None,
@@ -54,6 +66,9 @@ class TabReport(ctk.CTkFrame):
                 rep = calcola_report_studente(sessions, presenze,
                                               self.cls["monte_ore"],
                                               self.cls["soglia_percentuale"])
+
+                if rep["promosso"]:
+                    promossi += 1
 
                 row = ctk.CTkFrame(self.scroll)
                 row.pack(fill="x", pady=1)
@@ -69,8 +84,12 @@ class TabReport(ctk.CTkFrame):
 
                 ctk.CTkLabel(row, text=esito_text, width=120, anchor="w",
                              text_color=esito_color).pack(side="left", padx=4)
+
+            total = len(students)
+            self.summary_label.configure(
+                text=f"Promossi: {promossi}/{total}" if total else ""
+            )
         except Exception as e:
-            from tkinter import messagebox
             messagebox.showerror("Errore Report", f"Calcolo fallito:\n{e}")
 
     def _export(self):
@@ -80,5 +99,8 @@ class TabReport(ctk.CTkFrame):
             title="Salva report"
         )
         if path:
-            export_all(self.conn, Path(path))
-            messagebox.showinfo("OK", f"Report esportato in:\n{path}")
+            try:
+                export_all(self.conn, Path(path))
+                messagebox.showinfo("OK", f"Report esportato in:\n{path}")
+            except Exception as e:
+                messagebox.showerror("Errore", f"Export fallito:\n{e}")

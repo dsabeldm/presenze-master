@@ -25,6 +25,33 @@ def test_ore_uscita_anticipata():
     assert calcola_ore_sessione(att, sess) == 7.0
 
 
+def test_ore_solo_mattina():
+    """Student uscito a pranzo e non tornato: ora_uscita_pranzo esplicita + rien/uscita vuoti."""
+    sess = {"ora_inizio": "09:00", "ora_uscita_pranzo": "13:00",
+            "ora_rientro_pranzo": "14:00", "ora_fine": "18:00"}
+    att = {"assente": 0, "ora_ingresso": "09:00", "ora_uscita_pranzo": "13:00",
+           "ora_rientro_pranzo": None, "ora_uscita": None}
+    assert calcola_ore_sessione(att, sess) == 4.0
+
+
+def test_ore_solo_pomeriggio():
+    """Student entrato dopo pranzo: ora_rientro_pranzo esplicita + ingresso/usc vuoti."""
+    sess = {"ora_inizio": "09:00", "ora_uscita_pranzo": "13:00",
+            "ora_rientro_pranzo": "14:00", "ora_fine": "18:00"}
+    att = {"assente": 0, "ora_ingresso": None, "ora_uscita_pranzo": None,
+           "ora_rientro_pranzo": "14:00", "ora_uscita": "18:00"}
+    assert calcola_ore_sessione(att, sess) == 4.0
+
+
+def test_ore_mai_negative():
+    """Orari invertiti non devono dare ore negative."""
+    sess = {"ora_inizio": "09:00", "ora_uscita_pranzo": "13:00",
+            "ora_rientro_pranzo": "14:00", "ora_fine": "18:00"}
+    att = {"assente": 0, "ora_ingresso": "15:00", "ora_uscita_pranzo": "10:00",
+           "ora_rientro_pranzo": None, "ora_uscita": None}
+    assert calcola_ore_sessione(att, sess) == 0.0
+
+
 def test_ore_assente():
     sess = {"ora_inizio": "09:00", "ora_uscita_pranzo": "13:00",
             "ora_rientro_pranzo": "14:00", "ora_fine": "18:00"}
