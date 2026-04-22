@@ -117,8 +117,19 @@ class App(ctk.CTk):
 
         TabStudenti(self.tabview.tab("Studenti"), self.conn, cls).pack(fill="both", expand=True)
         TabSessioni(self.tabview.tab("Sessioni"), self.conn, cls).pack(fill="both", expand=True)
-        TabPresenze(self.tabview.tab("Presenze"), self.conn, cls).pack(fill="both", expand=True)
-        TabReport(self.tabview.tab("Report"), self.conn, cls).pack(fill="both", expand=True)
+        self._tab_presenze = TabPresenze(self.tabview.tab("Presenze"), self.conn, cls)
+        self._tab_presenze.pack(fill="both", expand=True)
+        self._tab_report = TabReport(self.tabview.tab("Report"), self.conn, cls)
+        self._tab_report.pack(fill="both", expand=True)
+
+        self.tabview.configure(command=self._on_tab_change)
+
+    def _on_tab_change(self):
+        tab = self.tabview.get()
+        if tab == "Presenze":
+            self._tab_presenze._refresh_sessions()
+        elif tab == "Report":
+            self._tab_report._refresh()
 
     def _new_class(self):
         from presenze_master.gui.dialogs import ClassDialog

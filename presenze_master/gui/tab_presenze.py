@@ -109,20 +109,24 @@ class TabPresenze(ctk.CTkFrame):
 
     def _save(self):
         if not self._session_id:
+            messagebox.showwarning("Attenzione", "Nessuna sessione selezionata.")
             return
-        for student_id, vars_ in self._rows.items():
+        try:
             def _v(var):
                 s = var.get().strip()
                 return s if s else None
 
-            upsert_attendance(
-                self.conn,
-                session_id=self._session_id,
-                student_id=student_id,
-                ora_ingresso=_v(vars_["ora_ingresso"]),
-                ora_uscita_pranzo=_v(vars_["ora_uscita_pranzo"]),
-                ora_rientro_pranzo=_v(vars_["ora_rientro_pranzo"]),
-                ora_uscita=_v(vars_["ora_uscita"]),
-                assente=bool(vars_["assente"].get())
-            )
-        messagebox.showinfo("OK", "Presenze salvate.")
+            for student_id, vars_ in self._rows.items():
+                upsert_attendance(
+                    self.conn,
+                    session_id=self._session_id,
+                    student_id=student_id,
+                    ora_ingresso=_v(vars_["ora_ingresso"]),
+                    ora_uscita_pranzo=_v(vars_["ora_uscita_pranzo"]),
+                    ora_rientro_pranzo=_v(vars_["ora_rientro_pranzo"]),
+                    ora_uscita=_v(vars_["ora_uscita"]),
+                    assente=bool(vars_["assente"].get())
+                )
+            messagebox.showinfo("OK", "Presenze salvate.")
+        except Exception as e:
+            messagebox.showerror("Errore", f"Salvataggio fallito:\n{e}")
