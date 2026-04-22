@@ -8,8 +8,8 @@ class ClassDialog(ctk.CTkToplevel):
     def __init__(self, parent, title="Master", defaults=None):
         super().__init__(parent)
         self.title(title)
-        self.geometry("340x220")
         self.resizable(False, False)
+        self.minsize(340, 0)
         self.grab_set()
         self.result = None
 
@@ -34,6 +34,8 @@ class ClassDialog(ctk.CTkToplevel):
         ctk.CTkButton(btn_frame, text="Salva", width=100,
                       command=self._save).pack(side="left", padx=6)
 
+        self.update()
+        self.geometry(f"340x{self.winfo_reqheight()}")
         self.wait_window()
 
     def _save(self):
