@@ -17,16 +17,36 @@ def calcola_ore_sessione(att: dict, sess: dict) -> float:
     att: record attendance (assente, ora_ingresso, ora_uscita_pranzo,
                             ora_rientro_pranzo, ora_uscita)
     sess: record session  (ora_inizio, ora_uscita_pranzo, ora_rientro_pranzo, ora_fine)
+
+    Conta solo i segmenti (mattina/pomeriggio) per cui esistono dati espliciti.
+    Se nessun dato → usa orari completi della sessione come default.
     """
     if att["assente"]:
         return 0.0
 
-    ingresso      = _parse(att["ora_ingresso"])      or _parse(sess["ora_inizio"])
-    usc_pranzo    = _parse(att["ora_uscita_pranzo"])  or _parse(sess["ora_uscita_pranzo"])
-    rien_pranzo   = _parse(att["ora_rientro_pranzo"]) or _parse(sess["ora_rientro_pranzo"])
-    uscita        = _parse(att["ora_uscita"])         or _parse(sess["ora_fine"])
+    has_morning   = att["ora_ingresso"] is not None or att["ora_uscita_pranzo"] is not None
+    has_afternoon = att["ora_rientro_pranzo"] is not None or att["ora_uscita"] is not None
 
-    return _hours(ingresso, usc_pranzo) + _hours(rien_pranzo, uscita)
+    if not has_morning and not has_afternoon:
+        # Nessun dato esplicito → usa orari completi sessione
+        ingresso    = _parse(sess["ora_inizio"])
+        usc_pranzo  = _parse(sess["ora_uscita_pranzo"])
+        rien_pranzo = _parse(sess["ora_rientro_pranzo"])
+        uscita      = _parse(sess["ora_fine"])
+        return _hours(ingresso, usc_pranzo) + _hours(rien_pranzo, uscita)
+
+    ore = 0.0
+    if has_morning:
+        ingresso   = _parse(att["ora_ingresso"])     or _parse(sess["ora_inizio"])
+        usc_pranzo = _parse(att["ora_uscita_pranzo"]) or _parse(sess["ora_uscita_pranzo"])
+        ore += _hours(ingresso, usc_pranzo)
+
+    if has_afternoon:
+        rien_pranzo = _parse(att["ora_rientro_pranzo"]) or _parse(sess["ora_rientro_pranzo"])
+        uscita      = _parse(att["ora_uscita"])          or _parse(sess["ora_fine"])
+        ore += _hours(rien_pranzo, uscita)
+
+    return ore
 
 
 def calcola_report_studente(sessioni: list, presenze: list,
