@@ -4,6 +4,7 @@ from tkinter import messagebox
 from presenze_master.models import (
     get_sessions, get_students, get_attendance, upsert_attendance
 )
+from presenze_master.logic import valida_coerenza_orari
 
 
 class TabPresenze(ctk.CTkFrame):
@@ -26,8 +27,11 @@ class TabPresenze(ctk.CTkFrame):
         )
         self.session_combo.pack(side="left", padx=8)
         ctk.CTkButton(top, text="Salva", command=self._save).pack(side="left")
-        self.hint_label = ctk.CTkLabel(top, text="Formato orari: HH:MM (es. 09:00)",
-                                        text_color="#888")
+        self.hint_label = ctk.CTkLabel(
+            top,
+            text="Formato HH:MM. Svuota campi = non contato. Assente = tutto ignorato.",
+            text_color="#888"
+        )
         self.hint_label.pack(side="left", padx=12)
 
         self.scroll = ctk.CTkScrollableFrame(self)
@@ -35,7 +39,7 @@ class TabPresenze(ctk.CTkFrame):
 
         self._session_map = {}
         self._rows = {}
-        self._row_entries = {}   # student_id → lista di CTkEntry per (dis)abilitare
+        self._row_entries = {}   # student_id → lista CTkEntry
         self._refresh_sessions()
 
     def _refresh_sessions(self):
@@ -49,7 +53,6 @@ class TabPresenze(ctk.CTkFrame):
                 self.session_var.set(values[0])
                 self._load_grid(self._session_map[values[0]])
             else:
-                # Ricarica comunque per rispecchiare eventuali nuovi studenti
                 self._load_grid(self._session_map[current])
         else:
             self.session_var.set("")
@@ -57,6 +60,7 @@ class TabPresenze(ctk.CTkFrame):
             for w in self.scroll.winfo_children():
                 w.destroy()
             self._rows = {}
+            self._row_entries = {}
 
     def _on_session_change(self, value):
         if self._dirty:
@@ -65,7 +69,6 @@ class TabPresenze(ctk.CTkFrame):
                 "Ci sono modifiche non salvate. Cambiare sessione comunque?\n"
                 "Le modifiche andranno perse."
             ):
-                # Ripristina selezione precedente
                 for data, sid in self._session_map.items():
                     if sid == self._session_id:
                         self.session_var.set(data)
@@ -102,14 +105,40 @@ class TabPresenze(ctk.CTkFrame):
         students = get_students(self.conn, self.cls["id"])
 
         if not students:
-            lbl = ctk.CTkLabel(self.scroll,
-                               text="Nessuno studente. Aggiungili dal tab 'Studenti'.",
-                               text_color="#888")
-            lbl.pack(pady=20)
+            ctk.CTkLabel(
+                self.scroll,
+                text="Nessuno studente. Aggiungili dal tab 'Studenti'.",
+                text_color="#888"
+            ).pack(pady=20)
             return
+
+        sess_defaults = {
+            "ora_ingresso":       sess["ora_inizio"],
+            "ora_uscita_pranzo":  sess["ora_uscita_pranzo"],
+            "ora_rientro_pranzo": sess["ora_rientro_pranzo"],
+            "ora_uscita":         sess["ora_fine"],
+        }
 
         for st in students:
             att = att_map.get(st["id"])
+
+            if att and att["assente"]:
+                initial = {k: "" for k in sess_defaults}
+                assente_init = 1
+            elif att:
+                # Record presente → carica valori salvati (stringa vuota se null)
+                initial = {
+                    "ora_ingresso":       att["ora_ingresso"]       or "",
+                    "ora_uscita_pranzo":  att["ora_uscita_pranzo"]  or "",
+                    "ora_rientro_pranzo": att["ora_rientro_pranzo"] or "",
+                    "ora_uscita":         att["ora_uscita"]         or "",
+                }
+                assente_init = 0
+            else:
+                # Nessun record → pre-fill default sessione
+                initial = dict(sess_defaults)
+                assente_init = 0
+
             row = ctk.CTkFrame(self.scroll)
             row.pack(fill="x", pady=1)
 
@@ -118,22 +147,17 @@ class TabPresenze(ctk.CTkFrame):
 
             vars_ = {}
             entries = []
-            for key, default_key, w in [
-                ("ora_ingresso", "ora_inizio", 90),
-                ("ora_uscita_pranzo", "ora_uscita_pranzo", 90),
-                ("ora_rientro_pranzo", "ora_rientro_pranzo", 90),
-                ("ora_uscita", "ora_fine", 90),
-            ]:
-                val = (att[key] if att and att[key] else "") if att else ""
-                var = ctk.StringVar(value=val)
+            for key in ["ora_ingresso", "ora_uscita_pranzo",
+                        "ora_rientro_pranzo", "ora_uscita"]:
+                var = ctk.StringVar(value=initial[key])
                 var.trace_add("write", lambda *a: self._mark_dirty())
-                entry = ctk.CTkEntry(row, textvariable=var, width=w,
-                                     placeholder_text=sess[default_key])
+                entry = ctk.CTkEntry(row, textvariable=var, width=90,
+                                     placeholder_text=sess_defaults[key])
                 entry.pack(side="left", padx=2)
                 vars_[key] = var
                 entries.append(entry)
 
-            assente_var = ctk.IntVar(value=(att["assente"] if att else 0))
+            assente_var = ctk.IntVar(value=assente_init)
             cb = ctk.CTkCheckBox(
                 row, text="", variable=assente_var, width=70,
                 command=lambda sid=st["id"]: (self._mark_dirty(), self._toggle_assente(sid))
@@ -143,14 +167,13 @@ class TabPresenze(ctk.CTkFrame):
 
             self._rows[st["id"]] = vars_
             self._row_entries[st["id"]] = entries
-            # Applica stato iniziale
             self._toggle_assente(st["id"])
 
     def _mark_dirty(self):
         self._dirty = True
 
     def _toggle_assente(self, student_id):
-        """Disabilita/abilita campi orari in base al flag assente."""
+        """Disabilita campi orari se assente."""
         vars_ = self._rows.get(student_id)
         entries = self._row_entries.get(student_id, [])
         if not vars_:
@@ -165,7 +188,7 @@ class TabPresenze(ctk.CTkFrame):
 
     @staticmethod
     def _parse_time(s):
-        """Ritorna stringa HH:MM se valida, None se vuota, alza ValueError se formato errato."""
+        """HH:MM valida → stringa; vuoto → None; errore formato → ValueError."""
         import re
         from datetime import datetime
         s = s.strip()
@@ -186,6 +209,11 @@ class TabPresenze(ctk.CTkFrame):
         if not self._rows:
             messagebox.showinfo("Info", "Nessuno studente da salvare.")
             return
+
+        # Helper per nome studente nei messaggi errore
+        students = get_students(self.conn, self.cls["id"])
+        name_by_id = {s["id"]: f"{s['cognome']} {s['nome']}" for s in students}
+
         try:
             rows_data = []
             for student_id, vars_ in self._rows.items():
@@ -196,15 +224,36 @@ class TabPresenze(ctk.CTkFrame):
                         "ora_rientro_pranzo": None, "ora_uscita": None,
                         "assente": True,
                     }))
-                else:
-                    rows_data.append((student_id, {
-                        "ora_ingresso":       self._parse_time(vars_["ora_ingresso"].get()),
-                        "ora_uscita_pranzo":  self._parse_time(vars_["ora_uscita_pranzo"].get()),
-                        "ora_rientro_pranzo": self._parse_time(vars_["ora_rientro_pranzo"].get()),
-                        "ora_uscita":         self._parse_time(vars_["ora_uscita"].get()),
-                        "assente": False,
-                    }))
+                    continue
 
+                try:
+                    ing  = self._parse_time(vars_["ora_ingresso"].get())
+                    usp  = self._parse_time(vars_["ora_uscita_pranzo"].get())
+                    rip  = self._parse_time(vars_["ora_rientro_pranzo"].get())
+                    usc  = self._parse_time(vars_["ora_uscita"].get())
+                except ValueError as e:
+                    raise ValueError(f"{name_by_id.get(student_id, '?')}: {e}")
+
+                # Nessun orario → assente automatico
+                if ing is None and usp is None and rip is None and usc is None:
+                    rows_data.append((student_id, {
+                        "ora_ingresso": None, "ora_uscita_pranzo": None,
+                        "ora_rientro_pranzo": None, "ora_uscita": None,
+                        "assente": True,
+                    }))
+                    continue
+
+                err = valida_coerenza_orari(ing, usp, rip, usc)
+                if err:
+                    raise ValueError(f"{name_by_id.get(student_id, '?')}: {err}")
+
+                rows_data.append((student_id, {
+                    "ora_ingresso": ing, "ora_uscita_pranzo": usp,
+                    "ora_rientro_pranzo": rip, "ora_uscita": usc,
+                    "assente": False,
+                }))
+
+            # Tutto valido → scrivi DB
             for student_id, vals in rows_data:
                 upsert_attendance(
                     self.conn,
@@ -217,8 +266,10 @@ class TabPresenze(ctk.CTkFrame):
                     assente=vals["assente"],
                 )
             self._dirty = False
+            # Ricarica griglia per riflettere auto-assente
+            self._load_grid(self._session_id)
             messagebox.showinfo("OK", "Presenze salvate.")
         except ValueError as e:
-            messagebox.showerror("Formato non valido", str(e))
+            messagebox.showerror("Dati non validi", str(e))
         except Exception as e:
             messagebox.showerror("Errore", f"Salvataggio fallito:\n{e}")

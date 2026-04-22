@@ -3,7 +3,7 @@ from typing import Optional
 
 
 def _parse(t: Optional[str]) -> Optional[datetime]:
-    if t is None:
+    if not t:
         return None
     return datetime.strptime(t, "%H:%M")
 
@@ -16,42 +16,32 @@ def _hours(a: datetime, b: datetime) -> float:
 
 def calcola_ore_sessione(att: dict, sess: dict) -> float:
     """
-    att: record attendance (assente, ora_ingresso, ora_uscita_pranzo,
-                            ora_rientro_pranzo, ora_uscita)
-    sess: record session  (ora_inizio, ora_uscita_pranzo, ora_rientro_pranzo, ora_fine)
+    Calcola ore effettive di una sessione per uno studente.
 
     Regole:
-      - assente → 0h
-      - ora_uscita_pranzo esplicita + rien_pranzo/uscita vuoti → SOLO mattina
-        (student uscito a pranzo, non tornato)
-      - ora_rientro_pranzo esplicita + ingresso/usc_pranzo vuoti → SOLO pomeriggio
-        (student entrato dopo pranzo)
-      - altrimenti → giornata completa, valori vuoti usano default sessione
+      - assente=True → 0h
+      - ingresso o uscita mancante → 0h (implicitamente assente)
+      - totale = uscita - ingresso
+      - se pausa pranzo presente (entrambi usc_p e rien_p): sottrai (rien_p - usc_p)
+      - risultato mai negativo
     """
-    if att["assente"]:
+    if att.get("assente"):
         return 0.0
 
-    only_morning = (
-        att["ora_uscita_pranzo"] is not None
-        and att["ora_rientro_pranzo"] is None
-        and att["ora_uscita"] is None
-    )
-    only_afternoon = (
-        att["ora_rientro_pranzo"] is not None
-        and att["ora_ingresso"] is None
-        and att["ora_uscita_pranzo"] is None
-    )
+    ingresso = _parse(att.get("ora_ingresso"))
+    uscita   = _parse(att.get("ora_uscita"))
 
-    ingresso    = _parse(att["ora_ingresso"])      or _parse(sess["ora_inizio"])
-    usc_pranzo  = _parse(att["ora_uscita_pranzo"])  or _parse(sess["ora_uscita_pranzo"])
-    rien_pranzo = _parse(att["ora_rientro_pranzo"]) or _parse(sess["ora_rientro_pranzo"])
-    uscita      = _parse(att["ora_uscita"])         or _parse(sess["ora_fine"])
+    if ingresso is None or uscita is None:
+        return 0.0
 
-    if only_morning:
-        return _hours(ingresso, usc_pranzo)
-    if only_afternoon:
-        return _hours(rien_pranzo, uscita)
-    return _hours(ingresso, usc_pranzo) + _hours(rien_pranzo, uscita)
+    totale = _hours(ingresso, uscita)
+
+    usc_p  = _parse(att.get("ora_uscita_pranzo"))
+    rien_p = _parse(att.get("ora_rientro_pranzo"))
+    if usc_p is not None and rien_p is not None:
+        totale -= _hours(usc_p, rien_p)
+
+    return max(0.0, totale)
 
 
 def calcola_report_studente(sessioni: list, presenze: list,
@@ -59,7 +49,6 @@ def calcola_report_studente(sessioni: list, presenze: list,
     """
     sessioni: lista di dict sessione (stesso ordine di presenze)
     presenze: lista di dict attendance (stesso ordine di sessioni)
-              se uno studente è assente senza record, passa dict con assente=1
     """
     ore_fatte = sum(
         calcola_ore_sessione(att, sess)
@@ -72,3 +61,42 @@ def calcola_report_studente(sessioni: list, presenze: list,
         "percentuale": round(percentuale, 2),
         "promosso": percentuale >= soglia,
     }
+
+
+def valida_coerenza_orari(ora_ingresso: Optional[str],
+                           ora_uscita_pranzo: Optional[str],
+                           ora_rientro_pranzo: Optional[str],
+                           ora_uscita: Optional[str]) -> Optional[str]:
+    """
+    Valida coerenza temporale degli orari.
+    Ritorna None se ok, stringa errore altrimenti.
+
+    Assume che le stringhe passate siano già in formato HH:MM valido (o None/vuoto).
+    """
+    ing  = _parse(ora_ingresso)
+    usc  = _parse(ora_uscita)
+    usp  = _parse(ora_uscita_pranzo)
+    rip  = _parse(ora_rientro_pranzo)
+
+    # Pausa pranzo: entrambi o nessuno
+    if (usp is None) != (rip is None):
+        return ("Pausa pranzo incompleta: specifica sia uscita pranzo sia "
+                "rientro pranzo, oppure lasciali entrambi vuoti.")
+
+    # Ingresso ↔ uscita
+    if (ing is None) != (usc is None):
+        return "Se c'è orario di ingresso deve esserci orario di uscita (e viceversa)."
+
+    # Ordine temporale
+    if ing and usc and not (ing < usc):
+        return "L'uscita deve essere successiva all'ingresso."
+    if usp and rip and not (usp < rip):
+        return "Il rientro pranzo deve essere successivo all'uscita pranzo."
+    if ing and usp and not (ing < usp):
+        return "L'uscita pranzo deve essere successiva all'ingresso."
+    if rip and usc and not (rip < usc):
+        return "L'uscita deve essere successiva al rientro pranzo."
+    if usp and usc and not (usp < usc):
+        return "L'uscita pranzo deve essere prima dell'uscita finale."
+
+    return None
