@@ -60,8 +60,8 @@ class StudentDialog(ctk.CTkToplevel):
     def __init__(self, parent):
         super().__init__(parent)
         self.title("Nuovo studente")
-        self.geometry("300x180")
         self.resizable(False, False)
+        self.minsize(300, 0)
         self.grab_set()
         self.result = None
 
@@ -80,6 +80,8 @@ class StudentDialog(ctk.CTkToplevel):
         ctk.CTkButton(btn_frame, text="Aggiungi", width=90,
                       command=self._save).pack(side="left", padx=6)
 
+        self.update()
+        self.geometry(f"300x{self.winfo_reqheight()}")
         self.wait_window()
 
     def _save(self):
@@ -99,8 +101,8 @@ class SessionDialog(ctk.CTkToplevel):
     def __init__(self, parent, defaults=None):
         super().__init__(parent)
         self.title("Sessione")
-        self.geometry("320x280")
         self.resizable(False, False)
+        self.minsize(320, 0)
         self.grab_set()
         self.result = None
         d = defaults or {}
@@ -126,6 +128,8 @@ class SessionDialog(ctk.CTkToplevel):
         ctk.CTkButton(btn_frame, text="Salva", width=90,
                       command=self._save).pack(side="left", padx=6)
 
+        self.update()
+        self.geometry(f"320x{self.winfo_reqheight()}")
         self.wait_window()
 
     def _save(self):
