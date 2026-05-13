@@ -13,6 +13,9 @@ class TabReport(ctk.CTkFrame):
         super().__init__(parent, fg_color="transparent")
         self.conn = conn
         self.cls = cls
+        self._sort_col = "cognome"
+        self._sort_asc = True
+        self._header_labels = {}
         self._build()
         self._refresh()
 
@@ -29,8 +32,16 @@ class TabReport(ctk.CTkFrame):
 
         header = ctk.CTkFrame(self)
         header.pack(fill="x", padx=8)
-        for text, w in [("Cognome", 160), ("Nome", 140), ("Ore fatte", 90),
-                        ("Monte ore", 90), ("% presenza", 90), ("Esito", 120)]:
+        for key, text, w in [("cognome", "Cognome", 160), ("nome", "Nome", 140),
+                              ("matricola", "Matricola", 100)]:
+            indicator = " ▲" if key == self._sort_col else ""
+            lbl = ctk.CTkLabel(header, text=text + indicator,
+                               font=ctk.CTkFont(weight="bold"),
+                               width=w, anchor="w", cursor="hand2")
+            lbl.pack(side="left", padx=4)
+            lbl.bind("<Button-1>", lambda e, k=key: self._sort_by(k))
+            self._header_labels[key] = (lbl, text)
+        for text, w in [("Ore fatte", 90), ("Monte ore", 90), ("% presenza", 90), ("Esito", 120)]:
             ctk.CTkLabel(header, text=text, font=ctk.CTkFont(weight="bold"),
                          width=w, anchor="w").pack(side="left", padx=4)
 
@@ -43,6 +54,10 @@ class TabReport(ctk.CTkFrame):
 
         try:
             students = get_students(self.conn, self.cls["id"])
+            students.sort(
+                key=lambda s: (s.get(self._sort_col) or "").lower(),
+                reverse=not self._sort_asc
+            )
             sessions = get_sessions(self.conn, self.cls["id"])
 
             # 1 sola query per tutte le attendance → O(N) invece di O(N×M)
@@ -77,6 +92,7 @@ class TabReport(ctk.CTkFrame):
                 esito_text = "✓ Promosso" if rep["promosso"] else "✗ Non promosso"
 
                 for val, w in [(st["cognome"], 160), (st["nome"], 140),
+                               (st.get("matricola", ""), 100),
                                (f"{rep['ore_fatte']:.1f}", 90),
                                (f"{rep['monte_ore']:.0f}", 90),
                                (f"{rep['percentuale']:.1f}%", 90)]:
@@ -91,6 +107,19 @@ class TabReport(ctk.CTkFrame):
             )
         except Exception as e:
             messagebox.showerror("Errore Report", f"Calcolo fallito:\n{e}")
+
+    def _sort_by(self, col):
+        if self._sort_col == col:
+            self._sort_asc = not self._sort_asc
+        else:
+            self._sort_col = col
+            self._sort_asc = True
+        for key, (lbl, text) in self._header_labels.items():
+            if key == self._sort_col:
+                lbl.configure(text=text + (" ▲" if self._sort_asc else " ▼"))
+            else:
+                lbl.configure(text=text)
+        self._refresh()
 
     def _export(self):
         path = filedialog.asksaveasfilename(

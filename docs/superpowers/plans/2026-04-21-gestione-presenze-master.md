@@ -1,6 +1,6 @@
 # Gestione Presenze Master — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** App desktop Python per gestire presenze studenti su più master, con tracciamento orario, pausa pranzo, report e export Excel.
 
@@ -44,7 +44,7 @@ presenze_master.spec   # PyInstaller spec
 - Create: `tests/` (directory)
 - Create: `requirements.txt`
 
-- [ ] **Step 1: Crea struttura directory**
+- [x] **Step 1: Crea struttura directory**
 
 ```bash
 cd "C:/Users/Daniele Sabella/Downloads/home"
@@ -52,7 +52,7 @@ mkdir -p presenze_master/gui tests
 touch presenze_master/__init__.py presenze_master/gui/__init__.py
 ```
 
-- [ ] **Step 2: Crea requirements.txt**
+- [x] **Step 2: Crea requirements.txt**
 
 ```
 customtkinter>=5.2.0
@@ -61,7 +61,7 @@ pyinstaller>=6.0.0
 pytest>=8.0.0
 ```
 
-- [ ] **Step 3: Installa dipendenze**
+- [x] **Step 3: Installa dipendenze**
 
 ```bash
 pip install customtkinter openpyxl pyinstaller pytest
@@ -69,7 +69,7 @@ pip install customtkinter openpyxl pyinstaller pytest
 
 Expected output: `Successfully installed ...` per ciascun pacchetto.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add requirements.txt presenze_master/ tests/
@@ -84,7 +84,7 @@ git commit -m "chore: setup project structure"
 - Create: `presenze_master/db.py`
 - Create: `tests/conftest.py`
 
-- [ ] **Step 1: Scrivi test schema**
+- [x] **Step 1: Scrivi test schema**
 
 `tests/conftest.py`:
 ```python
@@ -110,7 +110,7 @@ def test_schema_tables(conn):
     assert {"classes", "students", "sessions", "attendance"} <= tables
 ```
 
-- [ ] **Step 2: Esegui test — deve fallire**
+- [x] **Step 2: Esegui test — deve fallire**
 
 ```bash
 pytest tests/test_models.py::test_schema_tables -v
@@ -118,7 +118,7 @@ pytest tests/test_models.py::test_schema_tables -v
 
 Expected: `FAILED` — ModuleNotFoundError o tabelle mancanti.
 
-- [ ] **Step 3: Implementa db.py**
+- [x] **Step 3: Implementa db.py**
 
 ```python
 import sqlite3
@@ -173,7 +173,7 @@ def init_db(conn: sqlite3.Connection) -> None:
     conn.commit()
 ```
 
-- [ ] **Step 4: Esegui test — deve passare**
+- [x] **Step 4: Esegui test — deve passare**
 
 ```bash
 pytest tests/test_models.py::test_schema_tables -v
@@ -181,7 +181,7 @@ pytest tests/test_models.py::test_schema_tables -v
 
 Expected: `PASSED`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add presenze_master/db.py tests/conftest.py tests/test_models.py
@@ -196,7 +196,7 @@ git commit -m "feat: database schema and connection"
 - Create: `presenze_master/models.py`
 - Modify: `tests/test_models.py`
 
-- [ ] **Step 1: Aggiungi test CRUD**
+- [x] **Step 1: Aggiungi test CRUD**
 
 Aggiungi a `tests/test_models.py`:
 ```python
@@ -259,7 +259,7 @@ def test_attendance_upsert(conn):
     assert rows[0]["assente"] == 1
 ```
 
-- [ ] **Step 2: Esegui test — deve fallire**
+- [x] **Step 2: Esegui test — deve fallire**
 
 ```bash
 pytest tests/test_models.py -v
@@ -267,7 +267,7 @@ pytest tests/test_models.py -v
 
 Expected: `FAILED` — ImportError da models.
 
-- [ ] **Step 3: Implementa models.py**
+- [x] **Step 3: Implementa models.py**
 
 ```python
 import sqlite3
@@ -401,7 +401,7 @@ def get_all_attendance_for_class(conn, class_id: int) -> list:
     )]
 ```
 
-- [ ] **Step 4: Esegui test — deve passare**
+- [x] **Step 4: Esegui test — deve passare**
 
 ```bash
 pytest tests/test_models.py -v
@@ -409,7 +409,7 @@ pytest tests/test_models.py -v
 
 Expected: tutti `PASSED`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add presenze_master/models.py tests/test_models.py
@@ -424,7 +424,7 @@ git commit -m "feat: CRUD models for classes, students, sessions, attendance"
 - Create: `presenze_master/logic.py`
 - Create: `tests/test_logic.py`
 
-- [ ] **Step 1: Scrivi test logica**
+- [x] **Step 1: Scrivi test logica**
 
 ```python
 # tests/test_logic.py
@@ -499,7 +499,7 @@ def test_report_studente_non_promosso():
     assert result["promosso"] is False
 ```
 
-- [ ] **Step 2: Esegui test — deve fallire**
+- [x] **Step 2: Esegui test — deve fallire**
 
 ```bash
 pytest tests/test_logic.py -v
@@ -507,7 +507,7 @@ pytest tests/test_logic.py -v
 
 Expected: `FAILED` — ImportError.
 
-- [ ] **Step 3: Implementa logic.py**
+- [x] **Step 3: Implementa logic.py**
 
 ```python
 from datetime import datetime
@@ -561,7 +561,7 @@ def calcola_report_studente(sessioni: list, presenze: list,
     }
 ```
 
-- [ ] **Step 4: Esegui test — deve passare**
+- [x] **Step 4: Esegui test — deve passare**
 
 ```bash
 pytest tests/test_logic.py -v
@@ -569,7 +569,7 @@ pytest tests/test_logic.py -v
 
 Expected: tutti `PASSED`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add presenze_master/logic.py tests/test_logic.py
@@ -584,7 +584,7 @@ git commit -m "feat: business logic for hours calculation and report"
 - Create: `presenze_master/excel.py`
 - Create: `tests/test_excel.py`
 
-- [ ] **Step 1: Scrivi test export/import round-trip**
+- [x] **Step 1: Scrivi test export/import round-trip**
 
 ```python
 # tests/test_excel.py
@@ -633,7 +633,7 @@ def test_export_import_roundtrip():
         os.unlink(path)
 ```
 
-- [ ] **Step 2: Esegui test — deve fallire**
+- [x] **Step 2: Esegui test — deve fallire**
 
 ```bash
 pytest tests/test_excel.py -v
@@ -641,7 +641,7 @@ pytest tests/test_excel.py -v
 
 Expected: `FAILED` — ImportError.
 
-- [ ] **Step 3: Implementa excel.py**
+- [x] **Step 3: Implementa excel.py**
 
 ```python
 from pathlib import Path
@@ -804,7 +804,7 @@ def import_all(conn, path: Path) -> None:
                 col += 5
 ```
 
-- [ ] **Step 4: Esegui test — deve passare**
+- [x] **Step 4: Esegui test — deve passare**
 
 ```bash
 pytest tests/test_excel.py -v
@@ -812,7 +812,7 @@ pytest tests/test_excel.py -v
 
 Expected: `PASSED`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add presenze_master/excel.py tests/test_excel.py
@@ -827,7 +827,7 @@ git commit -m "feat: Excel export and import"
 - Create: `presenze_master/main.py`
 - Create: `presenze_master/gui/app.py`
 
-- [ ] **Step 1: Implementa main.py**
+- [x] **Step 1: Implementa main.py**
 
 ```python
 # presenze_master/main.py
@@ -857,7 +857,7 @@ if __name__ == "__main__":
     main()
 ```
 
-- [ ] **Step 2: Implementa gui/app.py**
+- [x] **Step 2: Implementa gui/app.py**
 
 ```python
 # presenze_master/gui/app.py
@@ -1033,7 +1033,7 @@ class App(ctk.CTk):
             self._refresh_classes()
 ```
 
-- [ ] **Step 3: Avvia app per verifica manuale**
+- [x] **Step 3: Avvia app per verifica manuale**
 
 ```bash
 python -m presenze_master.main
@@ -1041,7 +1041,7 @@ python -m presenze_master.main
 
 Expected: finestra si apre, sidebar vuota, pulsanti Nuovo/Rinomina/Elimina/Esporta/Importa visibili.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add presenze_master/main.py presenze_master/gui/app.py
@@ -1055,7 +1055,7 @@ git commit -m "feat: main window and class sidebar"
 **Files:**
 - Create: `presenze_master/gui/dialogs.py`
 
-- [ ] **Step 1: Implementa dialogs.py**
+- [x] **Step 1: Implementa dialogs.py**
 
 ```python
 # presenze_master/gui/dialogs.py
@@ -1198,7 +1198,7 @@ class SessionDialog(ctk.CTkToplevel):
         self.destroy()
 ```
 
-- [ ] **Step 2: Verifica manuale**
+- [x] **Step 2: Verifica manuale**
 
 ```bash
 python -m presenze_master.main
@@ -1206,7 +1206,7 @@ python -m presenze_master.main
 
 Crea un master → dialog si apre, si compila, si salva. Master appare in sidebar.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add presenze_master/gui/dialogs.py
@@ -1220,7 +1220,7 @@ git commit -m "feat: dialogs for class, student, session"
 **Files:**
 - Create: `presenze_master/gui/tab_studenti.py`
 
-- [ ] **Step 1: Implementa tab_studenti.py**
+- [x] **Step 1: Implementa tab_studenti.py**
 
 ```python
 # presenze_master/gui/tab_studenti.py
@@ -1298,7 +1298,7 @@ class TabStudenti(ctk.CTkFrame):
             self._refresh()
 ```
 
-- [ ] **Step 2: Verifica manuale**
+- [x] **Step 2: Verifica manuale**
 
 ```bash
 python -m presenze_master.main
@@ -1306,7 +1306,7 @@ python -m presenze_master.main
 
 Crea master → tab Studenti → aggiungi 2-3 studenti → rimuovine uno.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add presenze_master/gui/tab_studenti.py
@@ -1320,7 +1320,7 @@ git commit -m "feat: tab studenti"
 **Files:**
 - Create: `presenze_master/gui/tab_sessioni.py`
 
-- [ ] **Step 1: Implementa tab_sessioni.py**
+- [x] **Step 1: Implementa tab_sessioni.py**
 
 ```python
 # presenze_master/gui/tab_sessioni.py
@@ -1422,7 +1422,7 @@ class TabSessioni(ctk.CTkFrame):
             self._refresh()
 ```
 
-- [ ] **Step 2: Verifica manuale**
+- [x] **Step 2: Verifica manuale**
 
 ```bash
 python -m presenze_master.main
@@ -1430,7 +1430,7 @@ python -m presenze_master.main
 
 Tab Sessioni: aggiungi 2 sessioni, modifica orari, rimuovi una.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add presenze_master/gui/tab_sessioni.py
@@ -1444,7 +1444,7 @@ git commit -m "feat: tab sessioni"
 **Files:**
 - Create: `presenze_master/gui/tab_presenze.py`
 
-- [ ] **Step 1: Implementa tab_presenze.py**
+- [x] **Step 1: Implementa tab_presenze.py**
 
 ```python
 # presenze_master/gui/tab_presenze.py
@@ -1577,7 +1577,7 @@ class TabPresenze(ctk.CTkFrame):
         messagebox.showinfo("OK", "Presenze salvate.")
 ```
 
-- [ ] **Step 2: Verifica manuale**
+- [x] **Step 2: Verifica manuale**
 
 ```bash
 python -m presenze_master.main
@@ -1585,7 +1585,7 @@ python -m presenze_master.main
 
 Con master, studenti e sessioni già creati: vai su tab Presenze → seleziona sessione → modifica orari → Salva → riapri → dati persistono.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add presenze_master/gui/tab_presenze.py
@@ -1599,7 +1599,7 @@ git commit -m "feat: tab presenze con griglia orari"
 **Files:**
 - Create: `presenze_master/gui/tab_report.py`
 
-- [ ] **Step 1: Implementa tab_report.py**
+- [x] **Step 1: Implementa tab_report.py**
 
 ```python
 # presenze_master/gui/tab_report.py
@@ -1685,7 +1685,7 @@ class TabReport(ctk.CTkFrame):
             messagebox.showinfo("OK", f"Report esportato in:\n{path}")
 ```
 
-- [ ] **Step 2: Verifica manuale**
+- [x] **Step 2: Verifica manuale**
 
 ```bash
 python -m presenze_master.main
@@ -1693,7 +1693,7 @@ python -m presenze_master.main
 
 Tab Report: dopo aver inserito presenze, visualizza ore, % ed esito corretto. Esporta → file Excel aperto con i fogli corretti.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add presenze_master/gui/tab_report.py
@@ -1709,7 +1709,7 @@ git commit -m "feat: tab report con calcolo ore e export Excel"
 
 L'`app.py` nel Task 6 contiene un'importazione errata (`from presenze_master.gui.tab_sessioni import TabStudenti as TabSessTemp`). Va rimossa.
 
-- [ ] **Step 1: Correggi l'import in app.py**
+- [x] **Step 1: Correggi l'import in app.py**
 
 Trova il metodo `_select_class` in `presenze_master/gui/app.py` e sostituisci il blocco import con:
 
@@ -1720,7 +1720,7 @@ Trova il metodo `_select_class` in `presenze_master/gui/app.py` e sostituisci il
         from presenze_master.gui.tab_report import TabReport
 ```
 
-- [ ] **Step 2: Verifica**
+- [x] **Step 2: Verifica**
 
 ```bash
 python -m presenze_master.main
@@ -1728,7 +1728,7 @@ python -m presenze_master.main
 
 Nessun errore all'avvio. Tutte e 4 le tab si aprono selezionando un master.
 
-- [ ] **Step 3: Esegui tutti i test**
+- [x] **Step 3: Esegui tutti i test**
 
 ```bash
 pytest tests/ -v
@@ -1736,7 +1736,7 @@ pytest tests/ -v
 
 Expected: tutti `PASSED`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add presenze_master/gui/app.py
@@ -1751,7 +1751,7 @@ git commit -m "fix: correct import in app.py _select_class"
 - Create: `presenze_master.spec`
 - Create: `build.bat`
 
-- [ ] **Step 1: Crea presenze_master.spec**
+- [x] **Step 1: Crea presenze_master.spec**
 
 ```python
 # presenze_master.spec
@@ -1797,7 +1797,7 @@ exe = EXE(
 )
 ```
 
-- [ ] **Step 2: Crea build.bat**
+- [x] **Step 2: Crea build.bat**
 
 ```bat
 @echo off
@@ -1807,7 +1807,7 @@ echo Build completata. Exe in: dist\PresenzeMaster.exe
 pause
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 ```bash
 pyinstaller presenze_master.spec --clean
@@ -1815,11 +1815,11 @@ pyinstaller presenze_master.spec --clean
 
 Expected: `dist/PresenzeМaster.exe` creato (~25MB).
 
-- [ ] **Step 4: Verifica exe**
+- [x] **Step 4: Verifica exe**
 
 Doppio clic su `dist/PresenzeМaster.exe`. App si apre, crea `presenze_master.db` nella cartella `dist/`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add presenze_master.spec build.bat
@@ -1830,7 +1830,7 @@ git commit -m "chore: PyInstaller spec and build script"
 
 ## Task 14: Test finale integrazione
 
-- [ ] **Step 1: Esegui suite completa**
+- [x] **Step 1: Esegui suite completa**
 
 ```bash
 pytest tests/ -v
@@ -1838,7 +1838,7 @@ pytest tests/ -v
 
 Expected: tutti `PASSED` — test_models, test_logic, test_excel.
 
-- [ ] **Step 2: Smoke test manuale**
+- [x] **Step 2: Smoke test manuale**
 
 1. Avvia `python -m presenze_master.main`
 2. Crea master "Test Master" con 24 ore, soglia 80%
@@ -1849,9 +1849,48 @@ Expected: tutti `PASSED` — test_models, test_logic, test_excel.
 7. Esporta tutto → apri Excel → verifica fogli
 8. Crea nuovo DB (cancella .db) → Importa → verifica dati ripristinati
 
-- [ ] **Step 3: Commit finale**
+- [x] **Step 3: Commit finale**
 
 ```bash
 git add -A
 git commit -m "feat: complete attendance management app"
 ```
+
+---
+
+## Modifiche post-piano (implementate dopo la stesura del piano)
+
+### Campo `matricola` negli studenti
+- Aggiunto campo `matricola TEXT DEFAULT ''` alla tabella `students`
+- `create_student` e `update_student` accettano parametro `matricola`
+- Tab Studenti mostra colonna matricola
+- Tab Presenze mostra colonna matricola, ordinabile
+- Excel: colonna Matricola in tutti i fogli (`_Studenti`, `_Presenze`, `_Report`)
+
+### Cambio semantica `calcola_ore_sessione`
+Il piano originale usava fallback ai default sessione per campi NULL:
+```python
+# piano originale
+ore = (uscita_pranzo - ingresso) + (uscita - rientro_pranzo)
+# con fallback: ingresso = att.ora_ingresso ?? sess.ora_inizio, ecc.
+```
+Implementazione finale: nessun fallback. Ingresso/uscita NULL → 0h (assente implicito):
+```python
+# implementazione attuale
+if ingresso is None or uscita is None: return 0.0
+ore = (uscita − ingresso) − (rien_p − usc_p) se entrambi presenti
+```
+
+### `valida_coerenza_orari` (nuovo in `logic.py`)
+Funzione di validazione che verifica ordine temporale e presenza simmetrica dei campi pausa pranzo. Chiamata da `tab_presenze._save()` prima di scrivere sul DB.
+
+### `update_student` (nuovo in `models.py`)
+CRUD completo per studenti: `update_student(conn, student_id, nome, cognome, matricola)`.
+
+### Miglioramenti Tab Presenze
+- Pre-fill default sessione per nuovi record (nessun attendance salvata)
+- Dirty flag: avviso se si cambia sessione con modifiche non salvate
+- Ordinamento colonne (cognome/nome/matricola) cliccando l'header
+- Checkbox Assente disabilita i campi orario via `entry.configure(state="disabled")`
+- Auto-assente: tutti i campi vuoti al salvataggio → `assente=True` automatico
+- Validazione HH:MM con `re.fullmatch` prima di scrivere sul DB

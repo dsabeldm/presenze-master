@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(pyinstaller presenze_master.spec --clean)",
-      "Bash(python -m pytest tests/ -v)"
+      "Bash(python -m pytest tests/ -v)",
+      "Bash(pip show *)"
     ]
   }
 }

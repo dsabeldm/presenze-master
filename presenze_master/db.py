@@ -19,10 +19,11 @@ def init_db(conn: sqlite3.Connection) -> None:
         );
 
         CREATE TABLE IF NOT EXISTS students (
-            id       INTEGER PRIMARY KEY AUTOINCREMENT,
-            class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
-            nome     TEXT NOT NULL,
-            cognome  TEXT NOT NULL
+            id        INTEGER PRIMARY KEY AUTOINCREMENT,
+            class_id  INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+            nome      TEXT NOT NULL,
+            cognome   TEXT NOT NULL,
+            matricola TEXT NOT NULL DEFAULT ''
         );
 
         CREATE TABLE IF NOT EXISTS sessions (
@@ -48,3 +49,8 @@ def init_db(conn: sqlite3.Connection) -> None:
         );
     """)
     conn.commit()
+    # Migration for existing DBs
+    cols = [row[1] for row in conn.execute("PRAGMA table_info(students)")]
+    if "matricola" not in cols:
+        conn.execute("ALTER TABLE students ADD COLUMN matricola TEXT NOT NULL DEFAULT ''")
+        conn.commit()

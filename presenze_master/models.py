@@ -28,10 +28,10 @@ def delete_class(conn, class_id: int) -> None:
     conn.commit()
 
 
-def create_student(conn, class_id: int, nome: str, cognome: str) -> int:
+def create_student(conn, class_id: int, nome: str, cognome: str, matricola: str = "") -> int:
     cur = conn.execute(
-        "INSERT INTO students (class_id, nome, cognome) VALUES (?,?,?)",
-        (class_id, nome, cognome)
+        "INSERT INTO students (class_id, nome, cognome, matricola) VALUES (?,?,?,?)",
+        (class_id, nome, cognome, matricola)
     )
     conn.commit()
     return cur.lastrowid
@@ -42,6 +42,14 @@ def get_students(conn, class_id: int) -> list:
         "SELECT * FROM students WHERE class_id=? ORDER BY cognome, nome",
         (class_id,)
     )]
+
+
+def update_student(conn, student_id: int, nome: str, cognome: str, matricola: str = "") -> None:
+    conn.execute(
+        "UPDATE students SET nome=?, cognome=?, matricola=? WHERE id=?",
+        (nome, cognome, matricola, student_id)
+    )
+    conn.commit()
 
 
 def delete_student(conn, student_id: int) -> None:

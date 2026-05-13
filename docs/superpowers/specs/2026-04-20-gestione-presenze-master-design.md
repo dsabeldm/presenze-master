@@ -44,6 +44,7 @@ pip install customtkinter openpyxl pyinstaller
 | class_id | INTEGER FK | → classes.id |
 | nome | TEXT | |
 | cognome | TEXT | |
+| matricola | TEXT | Opzionale, default stringa vuota |
 
 ### Tabella `sessions`
 | Campo | Tipo | Note |
@@ -71,14 +72,21 @@ pip install customtkinter openpyxl pyinstaller
 **Calcolo ore effettive per studente per sessione:**
 ```
 se assente → 0
+se ingresso o uscita mancanti → 0 (assente implicito)
 altrimenti:
-  ingresso = ora_ingresso ?? sessione.ora_inizio
-  uscita_pranzo = ora_uscita_pranzo ?? sessione.ora_uscita_pranzo
-  rientro_pranzo = ora_rientro_pranzo ?? sessione.ora_rientro_pranzo
-  uscita = ora_uscita ?? sessione.ora_fine
-
-  ore = (uscita_pranzo - ingresso) + (uscita - rientro_pranzo)
+  ore = (uscita − ingresso)
+  se uscita_pranzo e rientro_pranzo entrambi presenti:
+    ore -= (rientro_pranzo − uscita_pranzo)
+  ore = max(0, ore)
 ```
+
+> I campi NULL in `attendance` non ereditano i default della sessione nel calcolo ore: un campo vuoto significa "non contato" (0h). I default della sessione appaiono come placeholder nell'UI e vengono pre-riempiti solo per nuovi record ancora non salvati.
+
+**Validazione coerenza orari (`valida_coerenza_orari`):**
+- Ingresso e uscita devono essere entrambi presenti o entrambi assenti
+- Uscita pranzo e rientro pranzo devono essere entrambi presenti o entrambi assenti
+- Ordine temporale richiesto: ingresso < uscita pranzo < rientro pranzo < uscita
+- Errori bloccano il salvataggio con messaggio esplicito per studente
 
 **Calcolo report studente:**
 ```
@@ -97,8 +105,9 @@ promosso = percentuale >= classe.soglia_percentuale
 - **Header globale**: pulsanti *Esporta tutto* e *Importa* sempre visibili.
 
 ### Tab: Studenti
-- Tabella con cognome e nome degli studenti del master selezionato.
+- Tabella con cognome, nome e matricola degli studenti del master selezionato.
 - Pulsanti: Aggiungi studente, Rimuovi studente selezionato.
+- Matricola opzionale.
 
 ### Tab: Sessioni
 - Lista delle date di sessione con orari default.
@@ -107,10 +116,15 @@ promosso = percentuale >= classe.soglia_percentuale
 
 ### Tab: Presenze
 - Menu a tendina per selezionare la sessione.
-- Griglia: una riga per studente, colonne = `Cognome | Nome | Ingresso | Uscita pranzo | Rientro pranzo | Uscita | Assente`.
-- I campi orario mostrano i valori della sessione come placeholder; se modificati, salvano il valore specifico dello studente.
+- Griglia: una riga per studente, colonne = `Cognome | Nome | Matricola | Ingresso | Uscita pranzo | Rientro pranzo | Uscita | Assente`.
+- Header colonne Cognome/Nome/Matricola cliccabili per ordinamento.
+- Nuovi record (senza attendance salvata): campi pre-riempiti con i default della sessione.
+- Record esistenti: mostrano i valori salvati (stringa vuota se NULL).
 - Checkbox "Assente" disabilita i campi orario e azzera le ore per quella sessione.
-- Salvataggio automatico alla modifica (o pulsante Salva esplicito).
+- Tutti i campi vuoti al salvataggio → studente marcato assente automaticamente.
+- Validazione formato HH:MM al salvataggio; errori bloccano con messaggio per studente.
+- Cambio sessione con modifiche non salvate: chiede conferma prima di scartare.
+- Salvataggio esplicito via pulsante "Salva".
 
 ### Tab: Report
 - Tabella riepilogativa per studente:
@@ -123,9 +137,10 @@ promosso = percentuale >= classe.soglia_percentuale
 ## Export / Import Excel
 
 ### Struttura del file Excel esportato (per classe)
-- **Foglio "Report"**: una riga per studente con ore fatte, %, esito.
-- **Foglio "Registro"**: griglia orari dettagliata — studenti in righe, sessioni in colonne.
-- **Foglio "Studenti"**: anagrafica (nome, cognome).
+- **Foglio `<master>_Report`**: una riga per studente con matricola, ore fatte, %, esito.
+- **Foglio `<master>_Presenze`**: griglia orari dettagliata — studenti in righe, sessioni in colonne (5 celle per sessione: ingresso, usc_pranzo, rien_pranzo, uscita, assente).
+- **Foglio `<master>_Studenti`**: anagrafica (cognome, nome, matricola).
+- **Foglio `<master>_Sessioni`**: date e orari di ogni sessione.
 
 ### Export completo (backup)
 - Esporta tutte le classi in un file `.xlsx` con un foglio per ogni classe + un foglio indice.

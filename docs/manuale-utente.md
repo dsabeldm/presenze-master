@@ -65,13 +65,15 @@ Gestione degli iscritti al master selezionato.
 
 ### Aggiungere uno studente
 1. Clicca **+ Aggiungi studente**
-2. Inserisci cognome e nome
+2. Inserisci cognome, nome e (opzionale) matricola
 3. Clicca **Aggiungi**
 
 ### Rimuovere uno studente
 1. Clicca sulla riga dello studente per selezionarlo (si evidenzia in blu)
 2. Clicca **Rimuovi selezionato**
 3. Conferma — vengono eliminate anche tutte le presenze associate
+
+La colonna **Matricola** è opzionale e viene inclusa nell'export Excel.
 
 ---
 
@@ -108,18 +110,26 @@ Registrazione delle presenze giornaliere.
 Seleziona la data dal menu a tendina in alto. Viene mostrata la griglia con tutti gli studenti.
 
 ### Compilare la griglia
-Per ogni studente sono disponibili 4 campi orario (già precompilati con i default della sessione) e una checkbox **Assente**:
 
-| Campo | Lascia vuoto se... | Compila se... |
-|---|---|---|
-| Ingresso | arrivato alle 09:00 | arrivato in ritardo |
-| Uscita pranzo | uscito alle 13:00 | uscito prima per pranzo |
-| Rientro pranzo | rientrato alle 14:00 | rientrato dopo |
-| Uscita | uscito alle 18:00 | uscito in anticipo |
-| Assente ☑ | presente | assente tutta la giornata |
+Le colonne sono **Cognome**, **Nome**, **Matricola**, **Ingresso**, **Usc. pranzo**, **Rien. pranzo**, **Uscita**, **Assente**. Clicca su Cognome, Nome o Matricola per ordinare la lista.
 
-> Se un campo è lasciato vuoto, per il calcolo delle ore viene usato l'orario default della sessione.
-> Se **Assente** è spuntato, quella giornata vale 0 ore indipendentemente dagli orari.
+Per ogni studente, i 4 campi orario mostrano i valori default della sessione come testo segnaposto (grigio). Modifica solo i valori che differiscono dal default:
+
+| Situazione | Cosa fare |
+|---|---|
+| Presente con orari standard | Lascia i campi com'erano (pre-riempiti dal default) |
+| Arrivato in ritardo / uscito prima | Modifica il campo corrispondente |
+| Pausa pranzo diversa | Modifica uscita/rientro pranzo |
+| Assente tutta la giornata | Spunta **Assente** — i campi si disabilitano automaticamente |
+
+**Regole di calcolo:**
+- Le ore vengono calcolate come `(uscita − ingresso) − (rientro pranzo − uscita pranzo)`
+- Se ingresso o uscita sono vuoti → 0 ore per quella sessione (equivale ad assente)
+- Se **Assente** è spuntato → 0 ore indipendentemente dagli orari
+
+**Formato orari:** usa sempre `HH:MM` (es. `09:30`). Formati non validi vengono rifiutati al salvataggio con un messaggio di errore.
+
+> **Modifiche non salvate:** se cambi sessione senza aver salvato, l'app chiede conferma prima di scartare le modifiche.
 
 ### Salvare le presenze
 Clicca **Salva** per confermare tutte le modifiche della giornata corrente.

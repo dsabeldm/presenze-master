@@ -14,6 +14,8 @@ class TabPresenze(ctk.CTkFrame):
         self.cls = cls
         self._session_id = None
         self._dirty = False
+        self._sort_col = "cognome"
+        self._sort_asc = True
         self._build()
 
     def _build(self):
@@ -94,15 +96,26 @@ class TabPresenze(ctk.CTkFrame):
         # Header riga
         header = ctk.CTkFrame(self.scroll)
         header.pack(fill="x", pady=(0, 4))
-        for text, w in [("Cognome", 140), ("Nome", 120), ("Ingresso", 90),
-                        ("Usc. pranzo", 90), ("Rien. pranzo", 90),
-                        ("Uscita", 90), ("Assente", 70)]:
+        for key, text, w in [("cognome", "Cognome", 140), ("nome", "Nome", 120),
+                              ("matricola", "Matricola", 90)]:
+            indicator = (" ▲" if self._sort_asc else " ▼") if key == self._sort_col else ""
+            lbl = ctk.CTkLabel(header, text=text + indicator,
+                               font=ctk.CTkFont(weight="bold"),
+                               width=w, anchor="w", cursor="hand2")
+            lbl.pack(side="left", padx=2)
+            lbl.bind("<Button-1>", lambda e, k=key: self._sort_by(k))
+        for text, w in [("Ingresso", 90), ("Usc. pranzo", 90),
+                        ("Rien. pranzo", 90), ("Uscita", 90), ("Assente", 70)]:
             ctk.CTkLabel(header, text=text, font=ctk.CTkFont(weight="bold"),
                          width=w, anchor="w").pack(side="left", padx=2)
 
         att_list = get_attendance(self.conn, session_id)
         att_map = {a["student_id"]: a for a in att_list}
         students = get_students(self.conn, self.cls["id"])
+        students.sort(
+            key=lambda s: (s.get(self._sort_col) or "").lower(),
+            reverse=not self._sort_asc
+        )
 
         if not students:
             ctk.CTkLabel(
@@ -144,6 +157,7 @@ class TabPresenze(ctk.CTkFrame):
 
             ctk.CTkLabel(row, text=st["cognome"], width=140, anchor="w").pack(side="left", padx=2)
             ctk.CTkLabel(row, text=st["nome"], width=120, anchor="w").pack(side="left", padx=2)
+            ctk.CTkLabel(row, text=st.get("matricola", ""), width=90, anchor="w").pack(side="left", padx=2)
 
             vars_ = {}
             entries = []
@@ -168,6 +182,15 @@ class TabPresenze(ctk.CTkFrame):
             self._rows[st["id"]] = vars_
             self._row_entries[st["id"]] = entries
             self._toggle_assente(st["id"])
+
+    def _sort_by(self, col):
+        if self._sort_col == col:
+            self._sort_asc = not self._sort_asc
+        else:
+            self._sort_col = col
+            self._sort_asc = True
+        if self._session_id:
+            self._load_grid(self._session_id)
 
     def _mark_dirty(self):
         self._dirty = True

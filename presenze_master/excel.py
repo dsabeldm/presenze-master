@@ -57,9 +57,9 @@ def export_all(conn, path: Path) -> None:
 
         # Foglio Studenti
         ws_s = wb.create_sheet(f"{safe_name}_Studenti")
-        ws_s.append(["ID", "Cognome", "Nome"])
+        ws_s.append(["ID", "Cognome", "Nome", "Matricola"])
         for st in students:
-            ws_s.append([st["id"], st["cognome"], st["nome"]])
+            ws_s.append([st["id"], st["cognome"], st["nome"], st.get("matricola", "")])
 
         # Foglio Sessioni
         ws_sess = wb.create_sheet(f"{safe_name}_Sessioni")
@@ -70,7 +70,7 @@ def export_all(conn, path: Path) -> None:
 
         # Foglio Presenze (griglia dettagliata)
         ws_p = wb.create_sheet(f"{safe_name}_Presenze")
-        header = ["Cognome", "Nome"]
+        header = ["Cognome", "Nome", "Matricola"]
         for se in sessions:
             header += [f"{se['data']}_ingresso", f"{se['data']}_usc_pranzo",
                        f"{se['data']}_rien_pranzo", f"{se['data']}_uscita",
@@ -78,7 +78,7 @@ def export_all(conn, path: Path) -> None:
         ws_p.append(header)
 
         for st in students:
-            row = [st["cognome"], st["nome"]]
+            row = [st["cognome"], st["nome"], st.get("matricola", "")]
             for se in sessions:
                 a = att_idx.get((st["id"], se["id"]))
                 if a:
@@ -90,7 +90,7 @@ def export_all(conn, path: Path) -> None:
 
         # Foglio Report
         ws_r = wb.create_sheet(f"{safe_name}_Report")
-        ws_r.append(["Cognome", "Nome", "Ore fatte", "Monte ore", "% presenza", "Esito"])
+        ws_r.append(["Cognome", "Nome", "Matricola", "Ore fatte", "Monte ore", "% presenza", "Esito"])
         for st in students:
             presenze = []
             for se in sessions:
@@ -104,8 +104,8 @@ def export_all(conn, path: Path) -> None:
             rep = calcola_report_studente(sessions, presenze,
                                           cls["monte_ore"], cls["soglia_percentuale"])
             esito = "Promosso" if rep["promosso"] else "Non promosso"
-            ws_r.append([st["cognome"], st["nome"], round(rep["ore_fatte"], 1),
-                         rep["monte_ore"], rep["percentuale"], esito])
+            ws_r.append([st["cognome"], st["nome"], st.get("matricola", ""),
+                         round(rep["ore_fatte"], 1), rep["monte_ore"], rep["percentuale"], esito])
 
     wb.save(path)
 
@@ -149,12 +149,13 @@ def import_all(conn, path: Path) -> None:
         for st_row in ws_studenti.iter_rows(min_row=2, values_only=True):
             if not st_row or st_row[1] is None:
                 continue
-            _, cognome, nome_st = st_row
+            _, cognome, nome_st = st_row[0], st_row[1], st_row[2]
+            matricola = str(st_row[3]).strip() if len(st_row) > 3 and st_row[3] is not None else ""
             key = (cognome, nome_st)
             if key in existing_students:
                 sid = existing_students[key]
             else:
-                sid = create_student(conn, cls_id, nome_st, cognome)
+                sid = create_student(conn, cls_id, nome_st, cognome, matricola)
                 existing_students[key] = sid
             student_map[key] = sid
 
@@ -188,7 +189,7 @@ def import_all(conn, path: Path) -> None:
             sid = student_map.get((cognome, nome_st))
             if sid is None:
                 continue
-            col = 2
+            col = 3  # skip matricola at index 2
             for se in sessions_ordered:
                 if col + 4 >= len(p_row):
                     break

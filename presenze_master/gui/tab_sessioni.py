@@ -10,6 +10,8 @@ class TabSessioni(ctk.CTkFrame):
         self.cls = cls
         self._selected_id = None
         self._rows = []
+        self._sort_asc = True
+        self._data_lbl = None
         self._build()
         self._refresh()
 
@@ -24,13 +26,25 @@ class TabSessioni(ctk.CTkFrame):
 
         header = ctk.CTkFrame(self)
         header.pack(fill="x", padx=8)
-        for text, w in [("Data", 120), ("Inizio", 80), ("Usc. pranzo", 100),
-                        ("Rien. pranzo", 100), ("Fine", 80)]:
+
+        self._data_lbl = ctk.CTkLabel(
+            header, text="Data ▲",
+            font=ctk.CTkFont(weight="bold"), width=120, anchor="w", cursor="hand2"
+        )
+        self._data_lbl.pack(side="left", padx=4)
+        self._data_lbl.bind("<Button-1>", lambda e: self._sort_by_data())
+
+        for text, w in [("Inizio", 80), ("Usc. pranzo", 100), ("Rien. pranzo", 100), ("Fine", 80)]:
             ctk.CTkLabel(header, text=text, font=ctk.CTkFont(weight="bold"),
                          width=w, anchor="w").pack(side="left", padx=4)
 
         self.scroll = ctk.CTkScrollableFrame(self)
         self.scroll.pack(fill="both", expand=True, padx=8, pady=4)
+
+    def _sort_by_data(self):
+        self._sort_asc = not self._sort_asc
+        self._data_lbl.configure(text="Data ▲" if self._sort_asc else "Data ▼")
+        self._refresh()
 
     def _refresh(self):
         for w in self.scroll.winfo_children():
@@ -38,6 +52,7 @@ class TabSessioni(ctk.CTkFrame):
         self._rows = []
         self._selected_id = None
         sessions = get_sessions(self.conn, self.cls["id"])
+        sessions.sort(key=lambda s: s["data"], reverse=not self._sort_asc)
         for se in sessions:
             row_frame = ctk.CTkFrame(self.scroll, cursor="hand2")
             row_frame.pack(fill="x", pady=1)
